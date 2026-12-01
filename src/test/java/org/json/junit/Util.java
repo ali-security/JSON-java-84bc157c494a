@@ -117,4 +117,30 @@ public class Util {
             );
         }
     }
+
+    /**
+     * Runs a task on a dedicated thread with a large stack and waits for it.
+     * Tests that parse deeply nested input up to the default maximum nesting
+     * depth use this so that the result does not depend on the stack size of
+     * the JVM running the tests.
+     * @param task the task to run
+     * @return the Throwable thrown by the task, or null if it completed normally
+     * @throws InterruptedException if interrupted while waiting for the task
+     */
+    public static Throwable runWithLargeStack(final Runnable task) throws InterruptedException {
+        final Throwable[] thrown = new Throwable[1];
+        Thread thread = new Thread(null, new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    task.run();
+                } catch (Throwable t) {
+                    thrown[0] = t;
+                }
+            }
+        }, "large-stack-test-runner", 8L * 1024 * 1024);
+        thread.start();
+        thread.join();
+        return thrown[0];
+    }
 }
